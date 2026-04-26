@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>KDS — Cuisine</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Barlow+Condensed:wght@400;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0e0e0f;
+    --surface: #18181b;
+    --surface2: #222228;
+    --border: rgba(255,255,255,0.08);
+    --amber: #f5a623;
+    --amber-dim: rgba(245,166,35,0.12);
+    --blue: #3b82f6;
+    --blue-dim: rgba(59,130,246,0.12);
+    --green: #22c55e;
+    --green-dim: rgba(34,197,94,0.12);
+    --red: #ef4444;
+    --muted: #6b7280;
+    --text: #f4f4f5;
+    --text2: #a1a1aa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; background: var(--bg); color: var(--text); font-family: 'Barlow Condensed', sans-serif; overflow: hidden; }
+
+  /* HEADER */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 32px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .header-left { display: flex; align-items: baseline; gap: 16px; }
+  .resto-name { font-size: 28px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+  .resto-sub { font-size: 14px; color: var(--muted); font-family: 'DM Mono', monospace; letter-spacing: 0.06em; }
+  .clock { font-size: 32px; font-weight: 600; font-family: 'DM Mono', monospace; letter-spacing: 0.06em; color: var(--text); }
+
+  /* COLUMNS */
+  .board {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    height: calc(100vh - 68px);
+  }
+  .col { display: flex; flex-direction: column; border-right: 1px solid var(--border); overflow: hidden; }
+  .col:last-child { border-right: none; }
+
+  .col-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 24px 12px;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+  }
+  .col-head::after {
+    content: '';
+    position: absolute; bottom: 0; left: 0; right: 0; height: 2px;
+  }
+  .col-attente .col-head::after { background: var(--amber); }
+  .col-prep .col-head::after { background: var(--blue); }
+  .col-pret .col-head::after { background: var(--green); }
+
+  .col-title { font-size: 13px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
+  .col-attente .col-title { color: var(--amber); }
+  .col-prep .col-title { color: var(--blue); }
+  .col-pret .col-title { color: var(--green); }
+
+  .col-count {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px; color: var(--muted);
+    background: var(--surface2);
+    padding: 2px 8px; border-radius: 4px;
+  }
+
+  .col-body { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .col-body::-webkit-scrollbar { width: 4px; }
+  .col-body::-webkit-scrollbar-track { background: transparent; }
+  .col-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* ORDER CARD */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    animation: slideIn 0.3s ease;
+  }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  .card-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 10px; }
+  .card-id { font-size: 22px; font-weight: 700; line-height: 1; }
+  .card-table {
+    font-size: 12px; font-family: 'DM Mono', monospace;
+    padding: 3px 9px; border-radius: 4px; font-weight: 500;
+  }
+  .col-attente .card-table { background: var(--amber-dim); color: var(--amber); }
+  .col-prep .card-table { background: var(--blue-dim); color: var(--blue); }
+  .col-pret .card-table { background: var(--green-dim); color: var(--green); }
+
+  .card-items { margin-bottom: 12px; }
+  .item-line {
+    display: flex; align-items: baseline; gap: 8px;
+    font-size: 18px; font-weight: 400; line-height: 1.5;
+    border-bottom: 1px solid var(--border);
+    padding: 5px 0;
+  }
+  .item-line:last-child { border-bottom: none; }
+  .item-qty { font-family: 'DM Mono', monospace; font-size: 14px; color: var(--muted); min-width: 24px; }
+  .item-name { flex: 1; }
+  .item-note { font-size: 13px; color: var(--muted); font-style: italic; }
+
+  .card-footer {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-top: 10px; border-top: 1px solid var(--border);
+  }
+  .card-time { font-size: 12px; color: var(--muted); font-family: 'DM Mono', monospace; }
+  .timer {
+    font-size: 13px; font-weight: 600; font-family: 'DM Mono', monospace;
+    padding: 2px 8px; border-radius: 4px;
+  }
+  .timer.ok { background: rgba(34,197,94,0.1); color: var(--green); }
+  .timer.warn { background: rgba(245,166,35,0.15); color: var(--amber); animation: pulse 2s infinite; }
+  .timer.late { background: rgba(239,68,68,0.15); color: var(--red); animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.55; } }
+
+  .empty {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: var(--muted); gap: 8px;
+  }
+  .empty-icon { font-size: 32px; opacity: 0.3; }
+  .empty-text { font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase; }
+
+  /* TICKER */
+  .ticker {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--surface); border-top: 1px solid var(--border);
+    padding: 8px 32px;
+    font-size: 12px; font-family: 'DM Mono', monospace; color: var(--muted);
+    display: flex; align-items: center; gap: 12px;
+  }
+  .ticker-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: blink 1.5s infinite; }
+  @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.2; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <div class="resto-name">Kamal</div>
+    <div class="resto-sub">CUISINE · TEVRAGH ZEINA · NOUAKCHOTT</div>
+  </div>
+  <div class="clock" id="clock">--:--:--</div>
+</header>
+
+<div class="board">
+  <div class="col col-attente" id="col-attente">
+    <div class="col-head">
+      <span class="col-title">En attente</span>
+      <span class="col-count" id="cnt-attente">0</span>
+    </div>
+    <div class="col-body" id="body-attente"></div>
+  </div>
+  <div class="col col-prep" id="col-prep">
+    <div class="col-head">
+      <span class="col-title">En préparation</span>
+      <span class="col-count" id="cnt-prep">0</span>
+    </div>
+    <div class="col-body" id="body-prep"></div>
+  </div>
+  <div class="col col-pret" id="col-pret">
+    <div class="col-head">
+      <span class="col-title">Prêt</span>
+      <span class="col-count" id="cnt-pret">0</span>
+    </div>
+    <div class="col-body" id="body-pret"></div>
+  </div>
+</div>
+
+<div class="ticker">
+  <div class="ticker-dot"></div>
+  <span>Données mock · Polling simulé toutes les 10s · Kamal — Tevragh Zeina, Nouakchott · Kamal Tevragh Zeina</span>
+  <span id="last-refresh"></span>
+</div>
+
+<script>
+const RESTAURANT_ID = 1;
+
+// --- MOCK DATA ---
+const mockOrders = [
+  {
+    id: 'CMD-001', table: 'Table 3', status: 'prep',
+    items: [{ qty: 1, name: 'Thiéboudienne rouge' }, { qty: 2, name: 'Jus de bissap' }],
+    created_at: Date.now() - 11 * 60000
+  },
+  {
+    id: 'CMD-002', table: 'Table 7', status: 'attente',
+    items: [{ qty: 1, name: 'Méchoui d\'agneau', note: 'bien cuit' }, { qty: 1, name: 'Salade maison' }],
+    created_at: Date.now() - 2 * 60000
+  },
+  {
+    id: 'CMD-003', table: 'Emporté', status: 'pret',
+    items: [{ qty: 2, name: 'Sandwich chawarma' }, { qty: 1, name: 'Jus de tamarin' }],
+    created_at: Date.now() - 18 * 60000
+  },
+  {
+    id: 'CMD-004', table: 'Table 1', status: 'attente',
+    items: [{ qty: 1, name: 'Couscous mouton', note: 'légumes à part' }, { qty: 2, name: 'Thé à la menthe' }],
+    created_at: Date.now() - 1 * 60000
+  },
+  {
+    id: 'CMD-005', table: 'Table 5', status: 'prep',
+    items: [{ qty: 1, name: 'Thiébou yapp' }, { qty: 1, name: 'Haricots niébé' }, { qty: 1, name: 'Lakh au lait' }],
+    created_at: Date.now() - 7 * 60000
+  },
+];
+
+// --- SIMULATED FETCH ---
+// Replace this with: fetch(`/api/orders?restaurant_id=${RESTAURANT_ID}`)
+function fetchOrders() {
+  return Promise.resolve({ orders: mockOrders });
+}
+
+// --- RENDER ---
+function fmt(ts) {
+  const d = new Date(ts);
+  return d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
+}
+
+function getElapsed(ts) {
+  return Math.floor((Date.now() - ts) / 60000);
+}
+
+function timerClass(min) {
+  if (min < 8) return 'ok';
+  if (min < 15) return 'warn';
+  return 'late';
+}
+
+function renderCard(order, col) {
+  const min = getElapsed(order.created_at);
+  const tc = timerClass(min);
+  const items = order.items.map(i => `
+    <div class="item-line">
+      <span class="item-qty">${i.qty}×</span>
+      <span class="item-name">${i.name}</span>
+      ${i.note ? `<span class="item-note">${i.note}</span>` : ''}
+    </div>`).join('');
+  return `
+    <div class="card">
+      <div class="card-top">
+        <div class="card-id">${order.id}</div>
+        <div class="card-table">${order.table}</div>
+      </div>
+      <div class="card-items">${items}</div>
+      <div class="card-footer">
+        <span class="card-time">${fmt(order.created_at)}</span>
+        <span class="timer ${tc}">${min} min</span>
+      </div>
+    </div>`;
+}
+
+function render(orders) {
+  ['attente', 'prep', 'pret'].forEach(st => {
+    const list = orders.filter(o => o.status === st);
+    document.getElementById('cnt-' + st).textContent = list.length;
+    const body = document.getElementById('body-' + st);
+    if (!list.length) {
+      body.innerHTML = `<div class="empty"><div class="empty-icon">—</div><div class="empty-text">Aucune commande</div></div>`;
+    } else {
+      body.innerHTML = list.map(o => renderCard(o, st)).join('');
+    }
+  });
+
+  const now = new Date();
+  document.getElementById('last-refresh').textContent =
+    'Dernière maj : ' + now.getHours().toString().padStart(2,'0') + ':' +
+    now.getMinutes().toString().padStart(2,'0') + ':' +
+    now.getSeconds().toString().padStart(2,'0');
+}
+
+// --- CLOCK ---
+function updateClock() {
+  const n = new Date();
+  document.getElementById('clock').textContent =
+    n.getHours().toString().padStart(2,'0') + ':' +
+    n.getMinutes().toString().padStart(2,'0') + ':' +
+    n.getSeconds().toString().padStart(2,'0');
+}
+
+// --- POLLING ---
+async function poll() {
+  const data = await fetchOrders();
+  render(data.orders);
+}
+
+poll();
+updateClock();
+setInterval(updateClock, 1000);
+setInterval(poll, 10000);  // Remplacer par 5000 en prod
+</script>
+</body>
+</html>
