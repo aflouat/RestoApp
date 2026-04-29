@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mauritanie Livraison — Prototype App Client v1</title>
+<style>
+  /* =============================================
+     MAURITANIE LIVRAISON — App Client Prototype
+     Identity: Navy #1B2A4A + Amber #F5A623
+     RTL Arabic + French bilingual
+     Currency: MRU (أوقية)
+     Payment: Bankily, Masrivi, Sedad, Cash
+     Screens: Home → Restaurant → Cart → Payment → Tracking
+  ============================================= */
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, 'Segoe UI', sans-serif;
+    background: #F0EDE8;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 100vh;
+    padding: 30px 20px;
+  }
+
+  /* DEVICE FRAME */
+  .device {
+    background: #1B2A4A;
+    border-radius: 48px;
+    padding: 12px;
+    width: 375px;
+    box-shadow: 0 32px 64px rgba(0,0,0,0.3), 0 0 0 1px rgba(255,255,255,0.08);
+    position: relative;
+  }
+  .device::before {
+    content: '';
+    position: absolute;
+    top: 18px; left: 50%; transform: translateX(-50%);
+    width: 100px; height: 6px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 3px;
+    z-index: 10;
+  }
+  .screen {
+    background: #F7F5F0;
+    border-radius: 38px;
+    overflow: hidden;
+    height: 720px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+  .screen-content {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+  }
+  .screen-content::-webkit-scrollbar { display: none; }
+
+  /* SCREENS */
+  .s { display: none; }
+  .s.active { display: block; }
+
+  /* ===================== HOME ===================== */
+  .home-header {
+    background: #1B2A4A;
+    padding: 28px 20px 32px;
+    color: white;
+    direction: rtl;
+  }
+  .location-row {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 11px; color: #F5A623; margin-bottom: 6px;
+    flex-direction: row-reverse; justify-content: flex-end;
+  }
+  .home-header h2 { font-size: 20px; font-weight: 600; margin-bottom: 3px; }
+  .home-header .sub { font-size: 13px; color: rgba(255,255,255,0.55); }
+
+  .search-wrap { margin: -16px 16px 0; position: relative; z-index: 2; }
+  .search-bar {
+    background: white;
+    border-radius: 16px;
+    padding: 13px 16px;
+    display: flex; align-items: center; gap: 10px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+    direction: rtl;
+  }
+  .search-bar .icon { font-size: 16px; }
+  .search-bar span { font-size: 14px; color: #aaa; }
+
+  .categories {
+    display: flex; gap: 10px;
+    padding: 20px 16px 8px;
+    overflow-x: auto;
+    flex-direction: row-reverse;
+    -webkit-overflow-scrolling: touch;
+  }
+  .categories::-webkit-scrollbar { display: none; }
+  .cat { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; }
+  .cat-icon {
+    width: 56px; height: 56px; border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; transition: transform 0.15s;
+  }
+  .cat-icon:active { transform: scale(0.94); }
+  .cat-icon.active { background: #F5A623; box-shadow: 0 4px 12px rgba(245,166,35,0.35); }
+  .cat-icon.idle { background: white; border: 0.5px solid #e8e8e8; }
+  .cat label { font-size: 10px; color: #666; cursor: pointer; }
+
+  .promo-card {
+    margin: 8px 16px 14px;
+    background: #1B2A4A;
+    border-radius: 18px;
+    padding: 18px 16px;
+    color: white;
+    display: flex; justify-content: space-between; align-items: center;
+    direction: rtl;
+    position: relative; overflow: hidden;
+  }
+  .promo-card::after {
+    content: '';
+    position: absolute; top: -20px; left: -20px;
+    width: 100px; height: 100px;
+    background: rgba(245,166,35,0.08);
+    border-radius: 50%;
+  }
+  .promo-tag {
+    background: #F5A623; color: #1B2A4A;
+    font-size: 10px; font-weight: 600;
+    padding: 3px 10px; border-radius: 20px;
+    display: inline-block; margin-bottom: 7px;
+  }
+  .promo-card h3 { font-size: 15px; font-weight: 600; }
+  .promo-card p { font-size: 12px; color: rgba(255,255,255,0.6); margin-top: 3px; }
+  .promo-emoji { font-size: 44px; flex-shrink: 0; }
+
+  .section-title {
+    padding: 4px 16px 10px;
+    font-size: 15px; font-weight: 600;
+    color: #1B2A4A; direction: rtl; text-align: right;
+  }
+
+  .resto-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 12px; padding: 0 16px 20px;
+    direction: rtl;
+  }
+  .resto-card {
+    background: white; border-radius: 16px;
+    overflow: hidden; border: 0.5px solid #eee;
+    cursor: pointer; transition: transform 0.15s;
+  }
+  .resto-card:active { transform: scale(0.97); }
+  .resto-img {
+    height: 80px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 36px;
+  }
+  .resto-info { padding: 10px 10px 12px; direction: rtl; }
+  .resto-name { font-size: 13px; font-weight: 600; color: #1B2A4A; }
+  .resto-meta {
+    display: flex; justify-content: space-between;
+    margin-top: 5px; flex-direction: row-reverse;
+  }
+  .resto-time { font-size: 10px; color: #999; }
+  .resto-rating { font-size: 10px; color: #F5A623; font-weight: 500; }
+  .badge-open {
+    background: #e8f5e9; color: #2e7d32;
+    font-size: 9px; padding: 3px 7px; border-radius: 20px;
+    display: inline-block; margin-top: 5px;
+  }
+
+  /* ===================== RESTAURANT ===================== */
+  .rest-hero {
+    height: 150px; background: #1B2A4A;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 64px; position: relative;
+  }
+  .back-btn {
+    position: absolute; top: 14px; right: 14px;
+    background: rgba(255,255,255,0.18); border: none;
+    border-radius: 50%; width: 34px; height: 34px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; cursor: pointer; color: white;
+    transition: background 0.15s;
+  }
+  .back-btn:hover { background: rgba(255,255,255,0.28); }
+  .rest-info-bar {
+    background: white; padding: 16px 16px 12px;
+    border-bottom: 0.5px solid #eee; direction: rtl;
+  }
+  .rest-info-bar h2 { font-size: 17px; font-weight: 600; color: #1B2A4A; }
+  .rest-meta {
+    display: flex; gap: 14px; margin-top: 7px;
+    font-size: 12px; color: #999; flex-direction: row-reverse;
+  }
+  .rest-meta span { display: flex; align-items: center; gap: 3px; }
+
+  .menu-cat-title {
+    font-size: 11px; font-weight: 600; color: #aaa;
+    padding: 14px 16px 6px; text-align: right; direction: rtl;
+    letter-spacing: 0.4px; text-transform: uppercase;
+  }
+  .menu-item {
+    background: white; margin: 0 16px 10px;
+    border-radius: 14px; padding: 13px;
+    display: flex; gap: 12px; align-items: center;
+    border: 0.5px solid #eee; cursor: pointer;
+    direction: rtl; transition: transform 0.12s;
+  }
+  .menu-item:active { transform: scale(0.98); }
+  .menu-item-emoji {
+    width: 58px; height: 58px; border-radius: 12px;
+    background: #F7F5F0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px; flex-shrink: 0;
+  }
+  .menu-item-info { flex: 1; text-align: right; }
+  .menu-item-name { font-size: 14px; font-weight: 600; color: #1B2A4A; }
+  .menu-item-fr { font-size: 11px; color: #999; margin-top: 1px; }
+  .menu-item-desc { font-size: 11px; color: #bbb; margin-top: 3px; line-height: 1.4; }
+  .menu-item-price { font-size: 14px; font-weight: 600; color: #1B2A4A; margin-top: 5px; }
+  .add-btn {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: #F5A623; border: none;
+    font-size: 20px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    color: #1B2A4A; font-weight: 600; flex-shrink: 0;
+    transition: transform 0.12s;
+  }
+  .add-btn:active { transform: scale(0.88); }
+
+  /* ===================== CART ===================== */
+  .cart-header {
+    background: #1B2A4A; padding: 24px 20px 20px;
+    color: white; direction: rtl;
+  }
+  .cart-header h2 { font-size: 20px; font-weight: 600; }
+  .cart-header p { font-size: 13px; color: rgba(255,255,255,0.55); margin-top: 3px; }
+  .cart-item {
+    background: white; margin: 10px 16px;
+    border-radius: 14px; padding: 14px;
+    display: flex; align-items: center; gap: 12px;
+    border: 0.5px solid #eee; direction: rtl;
+  }
+  .cart-item-emoji { font-size: 26px; flex-shrink: 0; }
+  .cart-item-info { flex: 1; text-align: right; }
+  .cart-item-name { font-size: 14px; font-weight: 600; color: #1B2A4A; }
+  .cart-item-price { font-size: 12px; color: #999; margin-top: 2px; }
+  .qty-ctrl { display: flex; align-items: center; gap: 10px; margin-right: auto; }
+  .qty-btn {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: #F7F5F0; border: 0.5px solid #e0e0e0;
+    font-size: 16px; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; color: #1B2A4A; transition: background 0.12s;
+  }
+  .qty-btn:active { background: #F5A623; }
+  .qty-val { font-size: 14px; font-weight: 600; color: #1B2A4A; min-width: 18px; text-align: center; }
+
+  .cart-summary { margin: 6px 16px 0; padding: 14px 16px; background: white; border-radius: 14px; border: 0.5px solid #eee; direction: rtl; }
+  .summary-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 13px; }
+  .summary-row .lbl { color: #999; }
+  .summary-row .val { color: #1B2A4A; }
+  .summary-divider { border: none; border-top: 0.5px solid #eee; margin: 8px 0; }
+  .summary-total { display: flex; justify-content: space-between; padding: 4px 0; font-size: 16px; font-weight: 600; color: #1B2A4A; }
+
+  .cta-btn {
+    margin: 12px 16px 16px;
+    background: #F5A623; color: #1B2A4A;
+    border: none; border-radius: 16px;
+    padding: 16px 20px; font-size: 15px; font-weight: 600;
+    cursor: pointer; width: calc(100% - 32px);
+    display: flex; justify-content: space-between; align-items: center;
+    direction: rtl; transition: opacity 0.15s;
+  }
+  .cta-btn:active { opacity: 0.85; }
+
+  /* ===================== PAYMENT ===================== */
+  .pay-header {
+    background: #1B2A4A; padding: 24px 20px 20px;
+    color: white; direction: rtl;
+  }
+  .pay-header h2 { font-size: 20px; font-weight: 600; }
+  .pay-header p { font-size: 13px; color: rgba(255,255,255,0.55); margin-top: 3px; }
+  .pay-section-label {
+    padding: 16px 16px 8px; font-size: 12px; font-weight: 600;
+    color: #aaa; direction: rtl; text-align: right; text-transform: uppercase; letter-spacing: 0.4px;
+  }
+  .pay-option {
+    background: white; margin: 0 16px 10px;
+    border-radius: 14px; padding: 15px;
+    display: flex; align-items: center; gap: 12px;
+    border: 1.5px solid transparent; cursor: pointer;
+    direction: rtl; transition: border-color 0.15s;
+    box-shadow: 0 0 0 0.5px #eee;
+  }
+  .pay-option.selected { border-color: #F5A623; box-shadow: 0 0 0 0 transparent; }
+  .pay-icon {
+    width: 44px; height: 44px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; flex-shrink: 0;
+  }
+  .pay-info { flex: 1; text-align: right; }
+  .pay-info h4 { font-size: 14px; font-weight: 600; color: #1B2A4A; }
+  .pay-info p { font-size: 11px; color: #aaa; margin-top: 2px; }
+  .pay-radio {
+    width: 22px; height: 22px; border-radius: 50%;
+    border: 2px solid #ddd; margin-right: auto; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .pay-radio.on { background: #F5A623; border-color: #F5A623; }
+  .pay-radio.on::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: white; }
+
+  /* ===================== TRACKING ===================== */
+  .track-header {
+    background: #1B2A4A; padding: 24px 20px 20px;
+    color: white; direction: rtl;
+  }
+  .track-header h2 { font-size: 20px; font-weight: 600; }
+  .track-eta { font-size: 12px; color: #F5A623; margin-top: 4px; }
+  .map-area {
+    background: linear-gradient(135deg, #c8dce8 0%, #b8cdd8 100%);
+    height: 170px; position: relative; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .map-area .map-bg { font-size: 80px; opacity: 0.1; }
+  .map-route {
+    position: absolute; top: 50%; left: 25%; width: 50%; height: 3px;
+    background: #F5A623; border-radius: 2px;
+    transform: translateY(-50%);
+  }
+  .map-route::after {
+    content: '';
+    position: absolute; right: -6px; top: -4px;
+    border: 5px solid transparent; border-left: 8px solid #F5A623;
+  }
+  .map-pin { position: absolute; font-size: 26px; }
+
+  .status-steps { padding: 18px 16px; direction: rtl; }
+  .step {
+    display: flex; gap: 14px; align-items: flex-start;
+    margin-bottom: 18px; flex-direction: row-reverse;
+  }
+  .step:last-child { margin-bottom: 0; }
+  .step-dot {
+    width: 32px; height: 32px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; flex-shrink: 0; margin-top: 1px;
+  }
+  .step-dot.done { background: #F5A623; color: #1B2A4A; font-weight: 700; }
+  .step-dot.current { background: #1B2A4A; color: white; border: 2.5px solid #F5A623; font-size: 14px; }
+  .step-dot.pending { background: #eee; color: #ccc; }
+  .step-body { text-align: right; }
+  .step-body h4 { font-size: 14px; font-weight: 600; color: #1B2A4A; }
+  .step-body p { font-size: 12px; color: #aaa; margin-top: 3px; }
+
+  .driver-card {
+    margin: 0 16px 20px; background: white;
+    border-radius: 16px; padding: 15px;
+    border: 0.5px solid #eee;
+    display: flex; align-items: center; gap: 12px;
+    direction: rtl;
+  }
+  .driver-avatar {
+    width: 48px; height: 48px; border-radius: 50%;
+    background: #F5A623;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; flex-shrink: 0;
+  }
+  .driver-info { flex: 1; text-align: right; }
+  .driver-info h4 { font-size: 14px; font-weight: 600; color: #1B2A4A; }
+  .driver-info p { font-size: 12px; color: #aaa; margin-top: 2px; }
+  .call-btn {
+    width: 42px; height: 42px; border-radius: 50%;
+    background: #1B2A4A; border: none;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; cursor: pointer; flex-shrink: 0;
+    margin-right: auto; transition: background 0.15s;
+  }
+  .call-btn:active { background: #F5A623; }
+
+  /* ===================== TAB BAR ===================== */
+  .tab-bar {
+    display: flex; direction: rtl;
+    border-top: 0.5px solid #e0e0e0;
+    background: white; flex-shrink: 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .tab {
+    flex: 1; padding: 10px 4px 10px;
+    text-align: center; cursor: pointer;
+    font-size: 10px; color: #aaa;
+    transition: color 0.15s;
+  }
+  .tab.active { color: #1B2A4A; font-weight: 600; }
+  .tab-icon { font-size: 18px; display: block; margin-bottom: 2px; }
+
+  /* ===================== DESKTOP INFO PANEL ===================== */
+  .info-panel {
+    width: 280px; margin-right: 30px;
+    padding-top: 10px;
+  }
+  .info-panel h1 { font-size: 22px; font-weight: 700; color: #1B2A4A; margin-bottom: 6px; }
+  .info-panel .version { font-size: 12px; color: #aaa; margin-bottom: 20px; }
+  .info-panel h3 { font-size: 13px; font-weight: 600; color: #555; margin-bottom: 8px; }
+  .screen-nav { display: flex; flex-direction: column; gap: 6px; margin-bottom: 20px; }
+  .nav-btn {
+    background: white; border: 0.5px solid #ddd;
+    border-radius: 10px; padding: 10px 14px;
+    font-size: 13px; color: #333; cursor: pointer;
+    text-align: right; direction: rtl;
+    display: flex; align-items: center; gap: 8px;
+    transition: all 0.15s;
+  }
+  .nav-btn:hover { border-color: #F5A623; background: #FFF8E6; }
+  .nav-btn.active-nav { border-color: #F5A623; background: #FFF8E6; color: #1B2A4A; font-weight: 600; }
+  .nav-btn .nb { font-size: 16px; }
+  .spec-block { background: #1B2A4A; border-radius: 12px; padding: 14px 16px; color: white; font-size: 12px; line-height: 1.7; }
+  .spec-block strong { color: #F5A623; }
+  .outer { display: flex; align-items: flex-start; justify-content: center; }
+</style>
+</head>
+<body>
+
+<div class="outer">
+  <!-- INFO PANEL -->
+  <div class="info-panel">
+    <h1>موريتانيا للتوصيل</h1>
+    <div class="version">Mauritanie Livraison · Prototype v1 · App Client</div>
+
+    <h3>Navigation rapide</h3>
+    <div class="screen-nav">
+      <button class="nav-btn active-nav" onclick="showScreen('s-home', this)">
+        <span class="nb">🏠</span> الرئيسية — Accueil
+      </button>
+      <button class="nav-btn" onclick="showScreen('s-resto', this)">
+        <span class="nb">🍽️</span> المطعم — Restaurant
+      </button>
+      <button class="nav-btn" onclick="showScreen('s-cart', this)">
+        <span class="nb">🛒</span> السلة — Panier
+      </button>
+      <button class="nav-btn" onclick="showScreen('s-pay', this)">
+        <span class="nb">💳</span> الدفع — Paiement
+      </button>
+      <button class="nav-btn" onclick="showScreen('s-track', this)">
+        <span class="nb">📍</span> التتبع — Tracking
+      </button>
+    </div>
+
+    <div class="spec-block">
+      <strong>Stack cible</strong><br>
+      React Native (Expo) + Next.js<br>
+      Supabase (Postgres + Realtime)<br>
+      <br>
+      <strong>Paiement</strong><br>
+      Bankily · Masrivi · Sedad · Cash<br>
+      <br>
+      <strong>Monnaie</strong><br>
+      MRU — أوقية موريتانية<br>
+      <br>
+      <strong>Direction</strong><br>
+      RTL · Arabe + Français
+    </div>
+  </div>
+
+  <!-- DEVICE -->
+  <div class="device">
+    <div class="screen">
+      <div class="screen-content">
+
+        <!-- ============ HOME ============ -->
+        <div id="s-home" class="s active">
+          <div class="home-header">
+            <div class="location-row">
+              <span>نواكشوط، تيفرغ زينة</span><span>📍</span>
+            </div>
+            <h2>مرحباً، محمد 👋</h2>
+            <div class="sub">ماذا تريد أن تطلب اليوم؟</div>
+          </div>
+          <div class="search-wrap">
+            <div class="search-bar">
+              <span class="icon">🔍</span>
+              <span>مطاعم، أطباق...</span>
+            </div>
+          </div>
+          <div class="categories">
+            <div class="cat"><div class="cat-icon active">🍽️</div><label>الكل</label></div>
+            <div class="cat"><div class="cat-icon idle">🍚</div><label>ثيب</label></div>
+            <div class="cat"><div class="cat-icon idle">🌾</div><label>كسكس</label></div>
+            <div class="cat"><div class="cat-icon idle">🍛</div><label>بسمتي</label></div>
+            <div class="cat"><div class="cat-icon idle">🍔</div><label>برغر</label></div>
+            <div class="cat"><div class="cat-icon idle">🧋</div><label>مشروبات</label></div>
+          </div>
+          <div class="promo-card">
+            <div>
+              <div class="promo-tag">عرض اليوم</div>
+              <h3>توصيل مجاني</h3>
+              <p>على كل طلب أكثر من 500 أوقية</p>
+            </div>
+            <div class="promo-emoji">🛵</div>
+          </div>
+          <div class="section-title">المطاعم القريبة منك</div>
+          <div class="resto-grid">
+            <div class="resto-card" onclick="showScreen('s-resto', null)">
+              <div class="resto-img" style="background:#FFF8E1;">🍚</div>
+              <div class="resto-info">
+                <div class="resto-name">أبو سريع</div>
+                <div class="resto-meta"><span class="resto-time">20-30 د</span><span class="resto-rating">★ 4.8</span></div>
+                <div class="badge-open">مفتوح</div>
+              </div>
+            </div>
+            <div class="resto-card" onclick="showScreen('s-resto', null)">
+              <div class="resto-img" style="background:#E8F5E9;">🥩</div>
+              <div class="resto-info">
+                <div class="resto-name">مشوي عزيز</div>
+                <div class="resto-meta"><span class="resto-time">35-45 د</span><span class="resto-rating">★ 4.6</span></div>
+                <div class="badge-open">مفتوح</div>
+              </div>
+            </div>
+            <div class="resto-card" onclick="showScreen('s-resto', null)">
+              <div class="resto-img" style="background:#FBE9E7;">🌾</div>
+              <div class="resto-info">
+                <div class="resto-name">مطبخ الساحل</div>
+                <div class="resto-meta"><span class="resto-time">25-35 د</span><span class="resto-rating">★ 4.7</span></div>
+                <div class="badge-open">مفتوح</div>
+              </div>
+            </div>
+            <div class="resto-card" onclick="showScreen('s-resto', null)">
+              <div class="resto-img" style="background:#E3F2FD;">🧋</div>
+              <div class="resto-info">
+                <div class="resto-name">مقهى الدونة</div>
+                <div class="resto-meta"><span class="resto-time">15-20 د</span><span class="resto-rating">★ 4.9</span></div>
+                <div class="badge-open">مفتوح</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ RESTAURANT ============ -->
+        <div id="s-resto" class="s">
+          <div class="rest-hero">
+            <button class="back-btn" onclick="showScreen('s-home', null)">→</button>
+            🍚
+          </div>
+          <div class="rest-info-bar">
+            <h2>أبو سريع — Abu Sari3</h2>
+            <div class="rest-meta">
+              <span>★ 4.8 (312)</span>
+              <span>🕐 20-30 د</span>
+              <span>🛵 50 أوقية</span>
+            </div>
+          </div>
+
+          <div class="menu-cat-title">أطباق تقليدية</div>
+          <div class="menu-item" onclick="showScreen('s-cart', null)">
+            <div class="menu-item-emoji">🍚</div>
+            <div class="menu-item-info">
+              <div class="menu-item-name">ثيب اللحم</div>
+              <div class="menu-item-fr">Thieb Viande</div>
+              <div class="menu-item-desc">أرز بالطماطم، لحم ضأن، خضروات موسمية</div>
+              <div class="menu-item-price">950 أوقية</div>
+            </div>
+            <button class="add-btn">+</button>
+          </div>
+          <div class="menu-item" onclick="showScreen('s-cart', null)">
+            <div class="menu-item-emoji">🐟</div>
+            <div class="menu-item-info">
+              <div class="menu-item-name">ثيب السمك</div>
+              <div class="menu-item-fr">Thieb Poisson</div>
+              <div class="menu-item-desc">أرز بالسمك الطازج، صلصة نبطية</div>
+              <div class="menu-item-price">1 100 أوقية</div>
+            </div>
+            <button class="add-btn">+</button>
+          </div>
+          <div class="menu-item">
+            <div class="menu-item-emoji">🌾</div>
+            <div class="menu-item-info">
+              <div class="menu-item-name">كسكس بالخضار</div>
+              <div class="menu-item-fr">Couscous légumes</div>
+              <div class="menu-item-desc">كسكس تقليدي، مرق غني، خضروات موسمية</div>
+              <div class="menu-item-price">750 أوقية</div>
+            </div>
+            <button class="add-btn">+</button>
+          </div>
+          <div class="menu-item">
+            <div class="menu-item-emoji">🍛</div>
+            <div class="menu-item-info">
+              <div class="menu-item-name">بسمتي بالدجاج</div>
+              <div class="menu-item-fr">Basmati poulet</div>
+              <div class="menu-item-desc">أرز بسمتي عطري، دجاج مشوي، بهارات</div>
+              <div class="menu-item-price">850 أوقية</div>
+            </div>
+            <button class="add-btn">+</button>
+          </div>
+
+          <div class="menu-cat-title">مشروبات</div>
+          <div class="menu-item">
+            <div class="menu-item-emoji">🧃</div>
+            <div class="menu-item-info">
+              <div class="menu-item-name">عصير البساب</div>
+              <div class="menu-item-fr">Jus Bissap</div>
+              <div class="menu-item-desc">طازج، حلو، تقليدي</div>
+              <div class="menu-item-price">200 أوقية</div>
+            </div>
+            <button class="add-btn">+</button>
+          </div>
+          <div style="height:16px;"></div>
+        </div>
+
+        <!-- ============ CART ============ -->
+        <div id="s-cart" class="s">
+          <div class="cart-header">
+            <h2>سلة الطلبات</h2>
+            <p>أبو سريع — Abu Sari3</p>
+          </div>
+          <div class="cart-item">
+            <div class="cart-item-emoji">🍚</div>
+            <div class="cart-item-info">
+              <div class="cart-item-name">ثيب اللحم</div>
+              <div class="cart-item-price">950 أوقية</div>
+            </div>
+            <div class="qty-ctrl">
+              <div class="qty-btn">−</div>
+              <div class="qty-val">1</div>
+              <div class="qty-btn">+</div>
+            </div>
+          </div>
+          <div class="cart-item">
+            <div class="cart-item-emoji">🧃</div>
+            <div class="cart-item-info">
+              <div class="cart-item-name">عصير البساب</div>
+              <div class="cart-item-price">200 أوقية</div>
+            </div>
+            <div class="qty-ctrl">
+              <div class="qty-btn">−</div>
+              <div class="qty-val">2</div>
+              <div class="qty-btn">+</div>
+            </div>
+          </div>
+          <div class="cart-summary">
+            <div class="summary-row"><span class="lbl">المجموع الفرعي</span><span class="val">1 350 أوقية</span></div>
+            <div class="summary-row"><span class="lbl">رسوم التوصيل</span><span class="val">50 أوقية</span></div>
+            <div class="summary-divider"></div>
+            <div class="summary-total"><span>الإجمالي</span><span>1 400 أوقية</span></div>
+          </div>
+          <button class="cta-btn" onclick="showScreen('s-pay', null)">
+            <span>←</span>
+            <span>اختر طريقة الدفع</span>
+          </button>
+        </div>
+
+        <!-- ============ PAYMENT ============ -->
+        <div id="s-pay" class="s">
+          <div class="pay-header">
+            <h2>طريقة الدفع</h2>
+            <p>الإجمالي: 1 400 أوقية</p>
+          </div>
+          <div class="pay-section-label">اختر وسيلة الدفع</div>
+
+          <div class="pay-option selected" id="po-bankily" onclick="selectPay('bankily')">
+            <div class="pay-icon" style="background:#E8F5E9;">🟢</div>
+            <div class="pay-info">
+              <h4>بانكيلي — Bankily</h4>
+              <p>دفع عبر الهاتف · Mauritel</p>
+            </div>
+            <div class="pay-radio on" id="pr-bankily"></div>
+          </div>
+
+          <div class="pay-option" id="po-masrivi" onclick="selectPay('masrivi')">
+            <div class="pay-icon" style="background:#E3F2FD;">💙</div>
+            <div class="pay-info">
+              <h4>مصرفي — Masrivi</h4>
+              <p>دفع إلكتروني · Chinguitel</p>
+            </div>
+            <div class="pay-radio" id="pr-masrivi"></div>
+          </div>
+
+          <div class="pay-option" id="po-sedad" onclick="selectPay('sedad')">
+            <div class="pay-icon" style="background:#FFF8E1;">🔶</div>
+            <div class="pay-info">
+              <h4>سداد — Sedad</h4>
+              <p>دفع إلكتروني · BCM</p>
+            </div>
+            <div class="pay-radio" id="pr-sedad"></div>
+          </div>
+
+          <div class="pay-option" id="po-cash" onclick="selectPay('cash')">
+            <div class="pay-icon" style="background:#F3E5F5;">💵</div>
+            <div class="pay-info">
+              <h4>نقداً عند الاستلام</h4>
+              <p>ادفع للمندوب عند التسليم</p>
+            </div>
+            <div class="pay-radio" id="pr-cash"></div>
+          </div>
+
+          <button class="cta-btn" onclick="showScreen('s-track', null)">
+            <span>←</span>
+            <span>تأكيد الطلب · 1 400 أوقية</span>
+          </button>
+        </div>
+
+        <!-- ============ TRACKING ============ -->
+        <div id="s-track" class="s">
+          <div class="track-header">
+            <h2>طلبك في الطريق</h2>
+            <div class="track-eta">
+              #ML-2026-00847 · الوصول خلال 20 دقيقة
+            </div>
+          </div>
+          <div class="map-area">
+            <div class="map-bg">🗺️</div>
+            <div class="map-route"></div>
+            <div class="map-pin" style="right:18%;top:28%;">🏠</div>
+            <div class="map-pin" style="left:20%;top:38%;">🛵</div>
+          </div>
+          <div class="status-steps">
+            <div class="step">
+              <div class="step-dot done">✓</div>
+              <div class="step-body">
+                <h4>تم تأكيد الطلب</h4>
+                <p>13:42 — تم استلام الدفع عبر بانكيلي</p>
+              </div>
+            </div>
+            <div class="step">
+              <div class="step-dot done">✓</div>
+              <div class="step-body">
+                <h4>قيد التحضير</h4>
+                <p>أبو سريع يحضّر طلبك الآن</p>
+              </div>
+            </div>
+            <div class="step">
+              <div class="step-dot current">🛵</div>
+              <div class="step-body">
+                <h4>المندوب في الطريق</h4>
+                <p>الوصول المتوقع خلال 12 دقيقة</p>
+              </div>
+            </div>
+            <div class="step">
+              <div class="step-dot pending">📦</div>
+              <div class="step-body">
+                <h4>تم التسليم</h4>
+                <p>في انتظار الوصول</p>
+              </div>
+            </div>
+          </div>
+          <div class="driver-card">
+            <div class="driver-avatar">👨</div>
+            <div class="driver-info">
+              <h4>أحمد ولد إبراهيم</h4>
+              <p>★ 4.9 · Honda CB125</p>
+            </div>
+            <button class="call-btn">📞</button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- TAB BAR -->
+      <div class="tab-bar">
+        <div class="tab" id="tab-profile" onclick="setTab('tab-profile')">
+          <span class="tab-icon">👤</span>حسابي
+        </div>
+        <div class="tab" id="tab-track" onclick="showScreen('s-track', null); setTab('tab-track')">
+          <span class="tab-icon">📍</span>تتبع
+        </div>
+        <div class="tab" id="tab-cart" onclick="showScreen('s-cart', null); setTab('tab-cart')">
+          <span class="tab-icon">🛒</span>السلة
+        </div>
+        <div class="tab" id="tab-search" onclick="setTab('tab-search')">
+          <span class="tab-icon">🔍</span>بحث
+        </div>
+        <div class="tab active" id="tab-home" onclick="showScreen('s-home', null); setTab('tab-home')">
+          <span class="tab-icon">🏠</span>الرئيسية
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+  var screenTabMap = {
+    's-home':'tab-home','s-resto':'tab-home',
+    's-cart':'tab-cart','s-pay':'tab-cart',
+    's-track':'tab-track'
+  };
+
+  function showScreen(id, navBtn) {
+    document.querySelectorAll('.s').forEach(function(s){ s.classList.remove('active'); });
+    document.getElementById(id).classList.add('active');
+    document.querySelector('.screen-content').scrollTop = 0;
+    if (screenTabMap[id]) setTab(screenTabMap[id]);
+    if (navBtn === null) {
+      document.querySelectorAll('.nav-btn').forEach(function(b){ b.classList.remove('active-nav'); });
+      var screens = ['s-home','s-resto','s-cart','s-pay','s-track'];
+      var idx = screens.indexOf(id);
+      var btns = document.querySelectorAll('.nav-btn');
+      if (btns[idx]) btns[idx].classList.add('active-nav');
+    }
+  }
+
+  function setTab(id) {
+    document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('active'); });
+    var el = document.getElementById(id);
+    if (el) el.classList.add('active');
+  }
+
+  function selectPay(key) {
+    var keys = ['bankily','masrivi','sedad','cash'];
+    keys.forEach(function(k){
+      document.getElementById('po-'+k).classList.remove('selected');
+      document.getElementById('pr-'+k).classList.remove('on');
+    });
+    document.getElementById('po-'+key).classList.add('selected');
+    document.getElementById('pr-'+key).classList.add('on');
+  }
+
+  // nav panel buttons
+  document.querySelectorAll('.nav-btn').forEach(function(btn, i) {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.nav-btn').forEach(function(b){ b.classList.remove('active-nav'); });
+      btn.classList.add('active-nav');
+    });
+  });
+</script>
+</body>
+</html>
